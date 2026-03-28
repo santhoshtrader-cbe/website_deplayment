@@ -13,18 +13,54 @@ const SKIP = new Set([
   'yarn.lock'
 ]);
 
+function ensureDir(dirPath) {
+  if (!fs.existsSync(dirPath)) {
+    fs.mkdirSync(dirPath, { recursive: true });
+  }
+}
+
+function rimraf(targetPath) {
+  if (!fs.existsSync(targetPath)) return;
+
+  const stat = fs.lstatSync(targetPath);
+  if (stat.isDirectory()) {
+    for (const entry of fs.readdirSync(targetPath)) {
+      rimraf(path.join(targetPath, entry));
+    }
+    fs.rmdirSync(targetPath);
+    return;
+  }
+
+  fs.unlinkSync(targetPath);
+}
+
+function copyFileSync(src, dst) {
+  ensureDir(path.dirname(dst));
+  fs.copyFileSync(src, dst);
+}
+
+function copyRecursiveSync(src, dst) {
+  const stat = fs.lstatSync(src);
+
+  if (stat.isDirectory()) {
+    ensureDir(dst);
+    for (const entry of fs.readdirSync(src)) {
+      copyRecursiveSync(path.join(src, entry), path.join(dst, entry));
+    }
+    return;
+  }
+
+  copyFileSync(src, dst);
+}
+
 function copyIntoPublic() {
-  fs.rmSync(OUT_DIR, { recursive: true, force: true });
-  fs.mkdirSync(OUT_DIR, { recursive: true });
+  rimraf(OUT_DIR);
+  ensureDir(OUT_DIR);
 
-  const entries = fs.readdirSync('.', { withFileTypes: true });
-  for (const entry of entries) {
-    if (SKIP.has(entry.name)) continue;
-
-    const src = path.join('.', entry.name);
-    const dst = path.join(OUT_DIR, entry.name);
-
-    fs.cpSync(src, dst, { recursive: true });
+  const entries = fs.readdirSync('.');
+  for (const name of entries) {
+    if (SKIP.has(name)) continue;
+    copyRecursiveSync(path.join('.', name), path.join(OUT_DIR, name));
   }
 }
 

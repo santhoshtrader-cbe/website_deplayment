@@ -2,6 +2,9 @@
   "name": "santhosh-trader-website",
   "private": true,
   "version": "1.0.0",
+  "engines": {
+    "node": ">=14"
+  },
   "scripts": {
     "build": "node build.js",
     "vercel-build": "npm run build"
