@@ -435,4 +435,38 @@ document.addEventListener('DOMContentLoaded', () => {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         });
     }
+
+    // ---------------------------------------------------------
+    // HASH ANCHOR SCROLL (fixed header offset)
+    // ---------------------------------------------------------
+    const scrollToHashTarget = (behavior = 'auto') => {
+        const rawHash = window.location.hash;
+        if (!rawHash || rawHash.length < 2) return;
+
+        let targetId;
+        try {
+            targetId = decodeURIComponent(rawHash.slice(1));
+        } catch {
+            targetId = rawHash.slice(1);
+        }
+
+        const targetEl = document.getElementById(targetId);
+        if (!targetEl) return;
+
+        const headerEl = document.querySelector('header');
+        const headerOffset = headerEl ? headerEl.offsetHeight : 0;
+        const extraOffset = 16;
+
+        const top = targetEl.getBoundingClientRect().top + window.pageYOffset - headerOffset - extraOffset;
+        window.scrollTo({ top, behavior });
+    };
+
+    // On initial load, browsers may scroll to the hash before our fixed header is measured.
+    if (window.location.hash) {
+        requestAnimationFrame(() => {
+            setTimeout(() => scrollToHashTarget('auto'), 0);
+        });
+    }
+
+    window.addEventListener('hashchange', () => scrollToHashTarget('smooth'));
 });
